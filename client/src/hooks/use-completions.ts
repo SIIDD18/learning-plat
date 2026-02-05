@@ -1,28 +1,55 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type LessonCompletionResponse } from "@shared/routes";
-import { z } from "zod";
+import {
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  collection,
+} from "firebase/firestore";
+import { firebaseDb } from "@/hooks/use-firebase";
 
-function parseWithLogging<T>(schema: z.ZodSchema<T>, data: unknown, label: string): T {
-  const result = schema.safeParse(data);
-  if (!result.success) {
-    console.error(`[Zod] ${label} validation failed:`, result.error.format());
-    throw result.error;
-  }
-  return result.data;
+export type LessonCompletion = {
+  id: string;
+  userId: string;
+  lessonId: string;
+  completed: boolean;
+  completedAt?: unknown;
+};
+
+function completionDocId(userId: string, lessonId: string) {
+  return `${userId}__${lessonId}`;
 }
 
-export function useMyCompletionsApi() {
+export function useMyCompletionsApi(userId?: string) {
   return useQuery({
-    queryKey: [api.completions.listMine.path],
+    queryKey: ["completions", userId],
+    enabled: !!userId,
+    retry: false,
     queryFn: async () => {
-      const res = await fetch(api.completions.listMine.path, { credentials: "include" });
-      if (res.status === 401) {
-        const err = parseWithLogging(api.completions.listMine.responses[401], await res.json(), "completions.listMine.401");
-        throw new Error(err.message);
-      }
-      if (!res.ok) throw new Error("Failed to fetch completions");
-      const data = await res.json();
-      return parseWithLogging(api.completions.listMine.responses[200], data, "completions.listMine.200");
+      if (!userId) return [] as LessonCompletion[];
+      const db = firebaseDb();
+      const q = query(collection(db, "lesson_completions"), where("userId", "==", userId));
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<LessonCompletion, "id">) })) as LessonCompletion[];
+    },
+  });
+}
+
+export function useCompletionApi(userId: string | undefined, lessonId: string | undefined) {
+  return useQuery({
+    queryKey: ["completion", userId, lessonId],
+    enabled: !!userId && !!lessonId,
+    retry: false,
+    queryFn: async () => {
+      if (!userId || !lessonId) return null;
+      const db = firebaseDb();
+      const ref = doc(db, "lesson_completions", completionDocId(userId, lessonId));
+      const snap = await getDoc(ref);
+      if (!snap.exists()) return null;
+      return { id: snap.id, ...(snap.data() as Omit<LessonCompletion, "id">) } as LessonCompletion;
     },
   });
 }
@@ -31,34 +58,23 @@ export function useMarkCompletedApi() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { userId: string; lessonId: string; completed: boolean }) => {
-      const validated = api.completions.markCompleted.input.parse(input);
-      const url = buildUrl(api.completions.markCompleted.path, { lessonId: validated.lessonId });
-
-      const res = await fetch(url, {
-        method: api.completions.markCompleted.method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        if (res.status === 400) {
-          const err = parseWithLogging(api.completions.markCompleted.responses[400], await res.json(), "completions.markCompleted.400");
-          throw new Error(err.message);
-        }
-        if (res.status === 404) {
-          const err = parseWithLogging(api.completions.markCompleted.responses[404], await res.json(), "completions.markCompleted.404");
-          throw new Error(err.message);
-        }
-        throw new Error("Failed to mark completion");
-      }
-
-      const data = await res.json();
-      return parseWithLogging(api.completions.markCompleted.responses[200], data, "completions.markCompleted.200") as LessonCompletionResponse;
+      const db = firebaseDb();
+      const id = completionDocId(input.userId, input.lessonId);
+      await setDoc(
+        doc(db, "lesson_completions", id),
+        {
+          userId: input.userId,
+          lessonId: input.lessonId,
+          completed: input.completed,
+          completedAt: input.completed ? serverTimestamp() : null,
+        },
+        { merge: true },
+      );
+      return { ...input, id };
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [api.completions.listMine.path] });
-      qc.invalidateQueries({ queryKey: [api.lessons.list.path] });
+    onSuccess: async (_data, vars) => {
+      await qc.invalidateQueries({ queryKey: ["completions", vars.userId] });
+      await qc.invalidateQueries({ queryKey: ["completion", vars.userId, vars.lessonId] });
     },
   });
 }

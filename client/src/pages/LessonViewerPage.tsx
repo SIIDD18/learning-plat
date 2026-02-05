@@ -6,8 +6,8 @@ import GradientButton from "@/components/GradientButton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
-import { useLessonsFirebase } from "@/hooks/use-lessons-firebase";
-import { useMyCompletionsFirebase, useUpsertCompletionFirebase } from "@/hooks/use-completions-firebase";
+import { useLessonsApi } from "@/hooks/use-lessons";
+import { useMyCompletionsApi, useMarkCompletedApi } from "@/hooks/use-completions";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle2, Download, FileText, PlayCircle, XCircle } from "lucide-react";
 import { useMemo, useEffect } from "react";
@@ -27,9 +27,9 @@ function LessonViewerInner() {
   const [, params] = useRoute("/lessons/:id");
 
   const lessonId = params?.id;
-  const lessons = useLessonsFirebase();
-  const completions = useMyCompletionsFirebase(user?.uid);
-  const upsert = useUpsertCompletionFirebase();
+  const lessons = useLessonsApi();
+  const completions = useMyCompletionsApi(user?.uid);
+  const upsert = useMarkCompletedApi();
 
   const lesson = useMemo(() => {
     if (!lessonId) return null;
@@ -46,7 +46,7 @@ function LessonViewerInner() {
     if (upsert.error) {
       toast({
         title: "Couldn’t update completion",
-        description: String(upsert.error.message ?? upsert.error),
+        description: String((upsert.error as Error).message ?? upsert.error),
         variant: "destructive",
       });
     }

@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
-import { useLessonsFirebase } from "@/hooks/use-lessons-firebase";
-import { useMyCompletionsFirebase } from "@/hooks/use-completions-firebase";
+import { useLessonsApi } from "@/hooks/use-lessons";
+import { useMyCompletionsApi } from "@/hooks/use-completions";
 import { BookOpen, CheckCircle2, FileText, Search, Video } from "lucide-react";
 import { Link } from "wouter";
 import { useMemo, useState } from "react";
@@ -24,8 +24,8 @@ export default function DashboardPage() {
 
 function DashboardInner() {
   const { user } = useAuth();
-  const lessons = useLessonsFirebase();
-  const completions = useMyCompletionsFirebase(user?.uid);
+  const lessons = useLessonsApi();
+  const completions = useMyCompletionsApi(user?.uid);
 
   const [q, setQ] = useState("");
 

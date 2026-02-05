@@ -26,7 +26,11 @@ function getFirebaseConfig() {
 
 export function getFirebaseApp() {
   if (getApps().length) return getApps()[0]!;
-  return initializeApp(getFirebaseConfig());
+  const cfg = getFirebaseConfig();
+  // If config is missing, don't crash the whole app.
+  // Pages will show a helpful message instead.
+  if (!cfg.apiKey || !cfg.projectId || !cfg.appId) return initializeApp({} as any);
+  return initializeApp(cfg);
 }
 
 export function firebaseAuth() {
