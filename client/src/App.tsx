@@ -5,11 +5,21 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
+import LoginPage from "@/pages/LoginPage";
+import DashboardPage from "@/pages/DashboardPage";
+import UploadPage from "@/pages/UploadPage";
+import LessonViewerPage from "@/pages/LessonViewerPage";
+import HomeRedirect from "@/pages/HomeRedirect";
+
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
+      <Route path="/" component={HomeRedirect} />
+      <Route path="/login" component={LoginPage} />
+      <Route path="/dashboard" component={DashboardPage} />
+      <Route path="/upload" component={UploadPage} />
+      <Route path="/lessons/:id" component={LessonViewerPage} />
+
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
