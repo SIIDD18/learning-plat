@@ -12,6 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { CheckCircle2, Download, FileText, PlayCircle, XCircle } from "lucide-react";
 import { useMemo, useEffect } from "react";
 import { useRoute } from "wouter";
+import { useScrollAnimation, useStaggerAnimation } from "@/hooks/use-gsap";
+import { gsap } from "gsap";
 
 export default function LessonViewerPage() {
   return (
@@ -30,6 +32,19 @@ function LessonViewerInner() {
   const lessons = useLessonsApi();
   const completions = useMyCompletionsApi(user?.uid);
   const upsert = useMarkCompletedApi();
+
+  const contentRef = useScrollAnimation();
+  const actionsRef = useStaggerAnimation();
+
+  useEffect(() => {
+    gsap.from(".lesson-header", {
+      y: -20,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power2.out",
+      delay: 0.1,
+    });
+  }, []);
 
   const lesson = useMemo(() => {
     if (!lessonId) return null;
@@ -93,7 +108,7 @@ function LessonViewerInner() {
   return (
     <AppShell title={lesson.title} subtitle={isPdf ? "PDF handout" : "Video lesson"}>
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
-        <Card className="glass grain border rounded-2xl overflow-hidden lg:col-span-3 slide-up">
+        <Card ref={contentRef} className="glass grain border rounded-2xl overflow-hidden lg:col-span-3 slide-up lesson-header">
           <div className="p-4 sm:p-5 border-b bg-card/40">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -166,7 +181,7 @@ function LessonViewerInner() {
           </div>
         </Card>
 
-        <div className="lg:col-span-2 space-y-4 sm:space-y-6">
+        <div ref={actionsRef} className="lg:col-span-2 space-y-4 sm:space-y-6">
           <Card className="glass grain border rounded-2xl p-5 sm:p-6 lift slide-up stagger-1">
             <div className="text-sm">
               <div className="font-semibold">Progress</div>

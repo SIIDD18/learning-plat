@@ -46,6 +46,8 @@ export function useAuth() {
     mutationFn: async ({ email, password }: { email: string; password: string }) => {
       if (!auth) throw new Error("Firebase is not configured.");
       const res = await createUserWithEmailAndPassword(auth, email, password);
+      // Sign out immediately after creating account to force manual sign-in
+      await signOut(auth);
       return res.user;
     },
   });

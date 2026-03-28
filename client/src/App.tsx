@@ -10,6 +10,8 @@ import DashboardPage from "@/pages/DashboardPage";
 import UploadPage from "@/pages/UploadPage";
 import LessonViewerPage from "@/pages/LessonViewerPage";
 import HomeRedirect from "@/pages/HomeRedirect";
+import StudentLoginPage from "@/pages/StudentLoginPage";
+import StudentDashboard from "@/pages/StudentDashboard";
 
 function Router() {
   return (
@@ -19,6 +21,10 @@ function Router() {
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/upload" component={UploadPage} />
       <Route path="/lessons/:id" component={LessonViewerPage} />
+
+      {/* Student routes */}
+      <Route path="/student/login" component={StudentLoginPage} />
+      <Route path="/student/dashboard" component={StudentDashboard} />
 
       {/* Fallback to 404 */}
       <Route component={NotFound} />

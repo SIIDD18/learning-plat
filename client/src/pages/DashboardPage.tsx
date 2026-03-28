@@ -11,8 +11,10 @@ import { useLessonsApi } from "@/hooks/use-lessons";
 import { useMyCompletionsApi } from "@/hooks/use-completions";
 import { BookOpen, CheckCircle2, FileText, Search, Video } from "lucide-react";
 import { Link } from "wouter";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { useScrollAnimation, useStaggerAnimation } from "@/hooks/use-gsap";
+import { gsap } from "gsap";
 
 export default function DashboardPage() {
   return (
@@ -28,6 +30,20 @@ function DashboardInner() {
   const completions = useMyCompletionsApi(user?.uid);
 
   const [q, setQ] = useState("");
+
+  const searchCardRef = useScrollAnimation();
+  const lessonsRef = useStaggerAnimation();
+
+  useEffect(() => {
+    // Entry animations
+    gsap.from(".dashboard-title", {
+      y: -20,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power2.out",
+      delay: 0.1,
+    });
+  }, []);
 
   const completionMap = useMemo(() => {
     const map = new Map<string, boolean>();
@@ -78,7 +94,7 @@ function DashboardInner() {
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
-        <Card className="glass grain border rounded-2xl p-4 sm:p-5 lg:col-span-2 slide-up">
+        <Card ref={searchCardRef} className="glass grain border rounded-2xl p-4 sm:p-5 lg:col-span-2 slide-up">
           <div className="flex items-center gap-2">
             <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-primary/16 to-accent/16 border border-border grid place-items-center shadow-sm">
               <Search className="h-5 w-5 text-foreground" />
@@ -129,7 +145,7 @@ function DashboardInner() {
               }
             />
           ) : (
-            <div className="space-y-3 sm:space-y-4">
+            <div ref={lessonsRef} className="space-y-3 sm:space-y-4">
               {filtered.map((l, idx) => {
                 const done = completionMap.get(l.id) ?? false;
                 const Icon = l.fileType === "pdf" ? FileText : Video;

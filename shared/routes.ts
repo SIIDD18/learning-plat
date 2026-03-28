@@ -1,9 +1,9 @@
 import { z } from "zod";
 import {
-  lessons,
-  lessonCompletions,
   insertLessonSchema,
   insertLessonCompletionSchema,
+  type Lesson,
+  type LessonCompletion,
 } from "./schema";
 
 export const errorSchemas = {
@@ -28,14 +28,14 @@ export const api = {
       method: "GET" as const,
       path: "/api/lessons",
       responses: {
-        200: z.array(z.custom<typeof lessons.$inferSelect>()),
+        200: z.array(z.custom<Lesson>()),
       },
     },
     get: {
       method: "GET" as const,
       path: "/api/lessons/:id",
       responses: {
-        200: z.custom<typeof lessons.$inferSelect>(),
+        200: z.custom<Lesson>(),
         404: errorSchemas.notFound,
       },
     },
@@ -44,7 +44,7 @@ export const api = {
       path: "/api/lessons",
       input: insertLessonSchema,
       responses: {
-        201: z.custom<typeof lessons.$inferSelect>(),
+        201: z.custom<Lesson>(),
         400: errorSchemas.validation,
       },
     },
@@ -54,7 +54,7 @@ export const api = {
       method: "GET" as const,
       path: "/api/completions",
       responses: {
-        200: z.array(z.custom<typeof lessonCompletions.$inferSelect>()),
+        200: z.array(z.custom<LessonCompletion>()),
         401: errorSchemas.unauthorized,
       },
     },
@@ -67,7 +67,7 @@ export const api = {
         completed: true,
       }),
       responses: {
-        200: z.custom<typeof lessonCompletions.$inferSelect>(),
+        200: z.custom<LessonCompletion>(),
         400: errorSchemas.validation,
         404: errorSchemas.notFound,
       },

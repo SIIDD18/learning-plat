@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Lessons collection
+    match /lessons/{lessonId} {
+      // Allow anyone to read lessons
+      allow read: if true;
+      
+      // Allow authenticated users to create lessons
+      // TODO: Add authentication check when Firebase Auth is implemented
+      allow create: if true;
+      
+      // Allow lesson creator to update/delete
+      allow update, delete: if true;
+    }
+    
+    // Lesson completions collection
+    match /lesson_completions/{completionId} {
+      // Users can read their own completions
+      // TODO: Add authentication check: request.auth.uid == resource.data.userId
+      allow read: if true;
+      
+      // Users can create/update their own completions
+      // TODO: Add authentication check: request.auth.uid == request.resource.data.userId
+      allow create, update: if true;
+      
+      // Users can delete their own completions
+      allow delete: if true;
+    }
+  }
+}

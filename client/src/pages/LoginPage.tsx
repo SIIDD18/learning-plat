@@ -36,6 +36,18 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [login.error, signup.error]);
 
+  useEffect(() => {
+    if (signup.isSuccess) {
+      toast({
+        title: "Account created!",
+        description: "Please sign in with your new credentials.",
+      });
+      setMode("login");
+      setPassword("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signup.isSuccess]);
+
   const busy = login.isPending || signup.isPending;
 
   async function onSubmit(e: React.FormEvent) {

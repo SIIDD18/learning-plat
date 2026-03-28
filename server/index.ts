@@ -2,9 +2,13 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { initializeFirebase } from "./firebase-config";
 
 const app = express();
 const httpServer = createServer(app);
+
+// Initialize Firebase on startup (skipped if no credentials - will use mock storage)
+// initializeFirebase();
 
 declare module "http" {
   interface IncomingMessage {
@@ -78,11 +82,16 @@ app.use((req, res, next) => {
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
+  console.log(`NODE_ENV: "${process.env.NODE_ENV}"`);
+
   if (process.env.NODE_ENV === "production") {
+    console.log("Running in PRODUCTION mode - serving static files");
     serveStatic(app);
   } else {
-    const { setupVite } = await import("./vite");
+    console.log("Running in DEVELOPMENT mode - setting up Vite");
+    const { setupVite } = await import("./vite.js");
     await setupVite(httpServer, app);
+    console.log("✅ Vite dev server ready");
   }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
@@ -90,14 +99,8 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
-  httpServer.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`serving on port ${port}`);
-    },
-  );
+  httpServer.listen(port, () => {
+    log(`serving on port ${port}`);
+    log(`http://localhost:${port}`);
+  });
 })();

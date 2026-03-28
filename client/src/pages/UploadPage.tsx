@@ -9,6 +9,8 @@ import { useCreateLessonFirebase } from "@/hooks/use-lessons-firebase";
 import { useToast } from "@/hooks/use-toast";
 import { FileUp, FileText, Video, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useScrollAnimation, useStaggerAnimation } from "@/hooks/use-gsap";
+import { gsap } from "gsap";
 
 export default function UploadPage() {
   return (
@@ -25,6 +27,19 @@ function UploadInner() {
 
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
+
+  const uploadFormRef = useScrollAnimation();
+  const infoCardsRef = useStaggerAnimation();
+
+  useEffect(() => {
+    gsap.from(".upload-header", {
+      y: -20,
+      opacity: 0,
+      duration: 0.8,
+      ease: "power2.out",
+      delay: 0.1,
+    });
+  }, []);
 
   const type = useMemo(() => {
     if (!file) return null;
@@ -81,7 +96,7 @@ function UploadInner() {
       }
     >
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
-        <Card className="glass grain border rounded-2xl overflow-hidden lg:col-span-3 slide-up">
+        <Card ref={uploadFormRef} className="glass grain border rounded-2xl overflow-hidden lg:col-span-3 slide-up upload-header">
           <CardHeader>
             <CardTitle className="text-2xl font-[820] flex items-center gap-2">
               <FileUp className="h-5 w-5 text-primary" />
@@ -159,7 +174,7 @@ function UploadInner() {
           </CardContent>
         </Card>
 
-        <div className="lg:col-span-2 space-y-4 sm:space-y-6">
+        <div ref={infoCardsRef} className="lg:col-span-2 space-y-4 sm:space-y-6">
           <Card className="glass grain border rounded-2xl p-6 lift slide-up stagger-1">
             <div className="flex items-start gap-3">
               <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-primary/16 to-accent/16 border border-border grid place-items-center shadow-sm">
@@ -188,16 +203,6 @@ function UploadInner() {
             </div>
           </Card>
 
-          <Card className="glass grain border rounded-2xl p-6 lift slide-up stagger-3">
-            <div className="text-sm">
-              <div className="font-semibold">Behind the scenes</div>
-              <ul className="mt-2 space-y-1 text-muted-foreground">
-                <li>• Uploads stored in Firebase Storage</li>
-                <li>• Lessons stored in Firestore collection: <span className="font-mono">lessons</span></li>
-                <li>• Completions stored in <span className="font-mono">lesson_completions</span></li>
-              </ul>
-            </div>
-          </Card>
         </div>
       </div>
     </AppShell>
